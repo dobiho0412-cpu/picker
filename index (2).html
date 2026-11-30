@@ -1,0 +1,277 @@
+<title>분리수거 게임</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a bright children's game
+   IDEA a schoolyard recycling station: five lidded bins on the ground, trash drifting down from the sky
+   PICTURE the play field itself: sky, falling hand-drawn trash, five big coloured bins
+   COLOUR sky blue ground, grass green floor, five bin colours (blue, red, orange, purple, green), sun yellow accent
+   TYPE Jua for titles, numbers and buttons + Gowun Dodum for explanations
+   LAYOUT one screen on every size: HUD bar on top, play field in the middle, bin row at the bottom */
+html,body{height:100%}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:light;--sky1:#7fd0ff;--sky2:#d8f2ff;--grass:#5cc36b;--grass2:#3fa653;--ink:#1d2a3a;--card:#ffffff;--sun:#ffd23f;
+--plastic:#2f7de1;--can:#e5484d;--paper:#f29d12;--vinyl:#9b5de5;--food:#23a046}
+body{margin:0;word-break:keep-all;background:var(--sky1);color:var(--ink);font:17px/1.5 "Gowun Dodum",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{position:relative;height:100%;display:flex;flex-direction:column;background:linear-gradient(var(--sky1),var(--sky2) 70%);max-width:720px;margin:0 auto;overflow:hidden}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));font-family:Jua,sans-serif;z-index:3}
+.score{background:var(--card);border-radius:999px;padding:6px 18px;font-size:22px;box-shadow:0 3px 0 #0002;white-space:nowrap}
+.score b{font-weight:400;color:var(--plastic);font-variant-numeric:tabular-nums}
+.hearts{font-size:28px;letter-spacing:2px;white-space:nowrap}
+.hearts .gone{filter:grayscale(1);opacity:.25}
+.field{position:relative;flex:1;overflow:hidden}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.85}
+.cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud::before{width:55%;height:160%;left:15%;bottom:20%}
+.cloud::after{width:40%;height:120%;right:12%;bottom:30%}
+.sunball{position:absolute;right:18px;top:10px;width:58px;height:58px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 10px #ffd23f44}
+.item{position:absolute;left:0;top:0;width:120px;text-align:center;will-change:transform;z-index:2}
+.item svg{width:96px;height:96px;display:block;margin:0 auto;filter:drop-shadow(0 4px 0 #0002)}
+.item span{display:inline-block;margin-top:2px;background:#fffffff0;border-radius:10px;padding:1px 10px;font-family:Jua,sans-serif;font-size:18px;white-space:nowrap}
+.item.shake{animation:shake .4s}
+@keyframes shake{20%,60%{margin-left:-10px}40%,80%{margin-left:10px}}
+.ground{height:22px;background:var(--grass);border-top:4px solid var(--grass2)}
+.bins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:var(--grass)}
+.bin{appearance:none;border:0;background:none;padding:0;cursor:pointer;font-family:Jua,sans-serif;color:#fff;display:flex;flex-direction:column;align-items:center;transition:transform .1s}
+.bin:active,.bin.hit{transform:translateY(4px) scale(.96)}
+.bin:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:12px}
+.lid{width:100%;height:14px;border-radius:8px 8px 3px 3px;background:var(--c);filter:brightness(.82);position:relative}
+.lid::after{content:"";position:absolute;left:35%;right:35%;top:-6px;height:8px;border-radius:6px 6px 0 0;background:inherit}
+.body{width:88%;min-height:92px;margin-top:3px;border-radius:4px 4px 14px 14px;background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 2px;box-shadow:inset -8px 0 0 #0000001f,0 4px 0 #0003;position:relative}
+.body svg{width:34px;height:34px}
+.body b{font-weight:400;font-size:clamp(13px,3.6vw,19px);line-height:1.1;white-space:nowrap;text-shadow:0 2px 0 #0003}
+.bin.glow .body{animation:glow .7s}
+@keyframes glow{0%{box-shadow:0 0 0 0 #fff,0 4px 0 #0003}50%{box-shadow:0 0 0 8px #fffc,0 0 30px 10px var(--sun)}100%{box-shadow:0 0 0 0 #fff0,0 4px 0 #0003}}
+.spark{position:absolute;z-index:5;pointer-events:none;font-size:26px;line-height:1;animation:spark .8s ease-out forwards}
+.spark svg{width:26px;height:26px}
+@keyframes spark{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(180deg);opacity:0}}
+.plus{position:absolute;z-index:6;pointer-events:none;font-family:Jua,sans-serif;font-size:34px;color:#fff;text-shadow:0 3px 0 var(--plastic),0 0 12px var(--sun);animation:up .9s ease-out forwards}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+.overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px max(16px,env(safe-area-inset-left,0px));background:#1d2a3a66}
+.card{background:var(--card);border-radius:24px;padding:24px 22px;width:min(100%,420px);text-align:center;box-shadow:0 8px 0 #0002}
+.card h1,.card h2{font-family:Jua,sans-serif;font-weight:400;margin:0 0 6px;line-height:1.1}
+.card h1{font-size:44px;color:var(--plastic)}
+.card h2{font-size:32px}
+.card p{margin:8px 0;font-size:18px}
+.card .big{font-family:Jua,sans-serif;font-size:76px;line-height:1;color:var(--plastic);margin:6px 0}
+.card .why{background:#fff6dc;border-radius:16px;padding:12px 14px;font-size:19px;line-height:1.5;text-align:left}
+.card .why strong{color:var(--c,#1d2a3a)}
+.card svg.pic{width:84px;height:84px}
+.btn{appearance:none;border:0;border-radius:18px;background:var(--sun);color:var(--ink);font-family:Jua,sans-serif;font-size:26px;padding:12px 34px;margin-top:14px;cursor:pointer;box-shadow:0 5px 0 #c99a00;min-height:56px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #c99a00}
+.rules{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;text-align:left;font-size:17px;margin:12px 0 0}
+.rules i{font-style:normal;font-family:Jua,sans-serif;color:var(--plastic)}
+.wrong h2{color:var(--can)}
+.pause{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:6px;z-index:3}
+@media(max-width:380px){.body{min-height:80px}.body svg{width:28px;height:28px}.item svg{width:82px;height:82px}.hearts{font-size:24px}.score{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.spark,.plus,.bin.glow .body,.item.shake{animation-duration:.01s}}
+</style>
+
+<div id="app">
+  <div class="hud">
+    <div class="score">점수 <b id="score">0</b></div>
+    <div class="hearts" id="hearts" aria-label="하트">❤️❤️❤️</div>
+  </div>
+  <div class="field" id="field">
+    <div class="sunball"></div>
+    <div class="cloud" style="width:110px;height:34px;left:8%;top:14%"></div>
+    <div class="cloud" style="width:80px;height:26px;left:62%;top:34%"></div>
+    <div class="cloud" style="width:90px;height:28px;left:24%;top:60%;opacity:.6"></div>
+  </div>
+  <div class="ground"></div>
+  <div class="bins" id="bins"></div>
+
+  <div class="overlay" id="start">
+    <div class="card">
+      <h1>분리수거 게임</h1>
+      <p>하늘에서 쓰레기가 떨어져요.<br>알맞은 통을 눌러 주세요!</p>
+      <div class="rules">
+        <i>맞히면</i><span>10점, 반짝반짝!</span>
+        <i>틀리면</i><span>하트가 하나 없어져요.</span>
+        <i>놓치면</i><span>바닥에 닿아도 하트가 없어져요.</span>
+      </div>
+      <button class="btn" id="go">시작하기</button>
+    </div>
+  </div>
+  <div class="overlay" id="wrong" hidden>
+    <div class="card wrong">
+      <h2 id="wTitle">앗, 틀렸어요!</h2>
+      <div id="wPic"></div>
+      <p class="why" id="wWhy"></p>
+      <button class="btn" id="wNext">알겠어요!</button>
+    </div>
+  </div>
+  <div class="overlay" id="end" hidden>
+    <div class="card">
+      <h2>게임 끝!</h2>
+      <p>최종 점수</p>
+      <div class="big" id="eScore">0</div>
+      <p id="eMsg"></p>
+      <button class="btn" id="again">다시 하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const BINS=[
+ {id:'plastic',name:'플라스틱',c:'var(--plastic)',hex:'#2f7de1'},
+ {id:'can',name:'캔',c:'var(--can)',hex:'#e5484d'},
+ {id:'paper',name:'종이',c:'var(--paper)',hex:'#f29d12'},
+ {id:'vinyl',name:'비닐',c:'var(--vinyl)',hex:'#9b5de5'},
+ {id:'food',name:'음식물',c:'var(--food)',hex:'#23a046'}];
+const binOf=id=>BINS.find(b=>b.id===id);
+
+/* hand-drawn trash, viewBox 0 0 100 100 */
+const ART={
+ pet:'<path d="M42 6h16v10H42z" fill="#1f6fd1"/><path d="M40 16h20l4 14c6 6 8 12 8 20v40c0 4-3 6-6 6H34c-3 0-6-2-6-6V50c0-8 2-14 8-20z" fill="#bfe6ff" stroke="#5aa8e8" stroke-width="3"/><rect x="28" y="52" width="44" height="18" fill="#3fb36b"/><path d="M38 34v54" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>',
+ yogurt:'<rect x="40" y="14" width="20" height="8" rx="2" fill="#ff5c8a"/><path d="M40 22h20c0 10 10 14 10 30v34c0 5-4 8-8 8H38c-4 0-8-3-8-8V52c0-16 10-20 10-30z" fill="#fff" stroke="#e7c9d4" stroke-width="3"/><rect x="31" y="56" width="38" height="14" fill="#ffb3c8"/>',
+ shampoo:'<path d="M46 6h20v6H52v8h-6z" fill="#7b6cf0"/><rect x="40" y="20" width="20" height="10" fill="#7b6cf0"/><rect x="28" y="30" width="44" height="64" rx="10" fill="#9fe0d8" stroke="#46b3a6" stroke-width="3"/><rect x="36" y="46" width="28" height="28" rx="5" fill="#fff"/><path d="M42 58h16M42 64h10" stroke="#46b3a6" stroke-width="3"/>',
+ cup:'<path d="M24 22h52l-8 72H32z" fill="#e8f6ff" stroke="#7cbde8" stroke-width="3"/><rect x="20" y="16" width="60" height="9" rx="4" fill="#7cbde8"/><path d="M58 4l-6 20" stroke="#ff5c8a" stroke-width="5" stroke-linecap="round"/><path d="M28 50h44l-3 30H31z" fill="#c78b4f" opacity=".5"/>',
+ soda:'<rect x="28" y="12" width="44" height="80" rx="8" fill="#e5484d"/><rect x="28" y="12" width="44" height="10" rx="5" fill="#c9ced6"/><rect x="28" y="82" width="44" height="10" rx="5" fill="#c9ced6"/><rect x="34" y="24" width="7" height="56" fill="#fff" opacity=".45"/><path d="M44 52c6-12 14-12 18-4" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>',
+ tuna:'<ellipse cx="50" cy="72" rx="38" ry="10" fill="#9aa3ad"/><rect x="12" y="44" width="76" height="28" fill="#c9ced6"/><ellipse cx="50" cy="44" rx="38" ry="10" fill="#e3e7ec" stroke="#9aa3ad" stroke-width="3"/><rect x="12" y="50" width="76" height="14" fill="#2f7de1"/><path d="M38 57c6-5 14-5 20 0-6 5-14 5-20 0zM58 57l6-4v8z" fill="#fff"/>',
+ box:'<path d="M10 38l40-16 40 16v44L50 96 10 82z" fill="#d9a35f"/><path d="M50 54v42L10 82V38z" fill="#c98d45"/><path d="M10 38l40 16 40-16-40-16z" fill="#e8bb7d"/><path d="M30 30l40 16" stroke="#f6dcb0" stroke-width="7"/><path d="M50 54v42" stroke="#b27a38" stroke-width="2"/>',
+ news:'<path d="M14 20h64v66c0 4-3 6-6 6H14z" fill="#f4f1ea" stroke="#b8b2a6" stroke-width="3"/><path d="M78 34h8v52c0 4-3 6-6 6" fill="#e3ded2" stroke="#b8b2a6" stroke-width="3"/><rect x="22" y="28" width="48" height="10" fill="#555"/><rect x="22" y="44" width="22" height="18" fill="#9ab"/><path d="M50 46h20M50 52h20M50 58h20M22 70h48M22 76h48M22 82h36" stroke="#999" stroke-width="3"/>',
+ note:'<rect x="20" y="10" width="62" height="82" rx="6" fill="#58b7ff"/><rect x="28" y="10" width="54" height="82" rx="4" fill="#7cc7ff"/><rect x="38" y="30" width="34" height="16" rx="3" fill="#fff"/><path d="M20 22h12M20 36h12M20 50h12M20 64h12M20 78h12" stroke="#2b6aa8" stroke-width="4" stroke-linecap="round"/>',
+ bag:'<path d="M30 30c0-20 12-24 14-10M70 30c0-20-12-24-14-10" stroke="#f3f3f3" stroke-width="7" fill="none"/><path d="M22 30h56l6 56c0 6-4 8-8 8H24c-4 0-8-2-8-8z" fill="#fafafa" stroke="#c9c9d6" stroke-width="3"/><path d="M34 46l6 34M56 44l4 38" stroke="#dcdce8" stroke-width="3"/><path d="M38 30h24v8H38z" fill="#c9c9d6"/>',
+ snack:'<path d="M22 12h56l-4 6 4 6v52l4 6-4 6H22l4-6-4-6V24l-4-6z" fill="#ffb020"/><path d="M22 12h56v12H22zM22 76h56v12H22z" fill="#e8461f"/><circle cx="50" cy="50" r="15" fill="#ffe08a"/><path d="M42 48c4-6 12-6 16 0" stroke="#e8461f" stroke-width="4" fill="none"/><path d="M30 30v40" stroke="#fff" stroke-width="4" opacity=".6"/>',
+ ramen:'<path d="M14 18h72l-3 6 3 6v40l-3 6 3 6H14l3-6-3-6V30l3-6z" fill="#e5484d"/><ellipse cx="50" cy="50" rx="24" ry="14" fill="#ffd23f"/><path d="M32 48c4-4 8 4 12 0s8 4 12 0 8 4 12 0" stroke="#d48a00" stroke-width="3" fill="none"/>',
+ banana:'<path d="M50 30c-2-12 4-20 4-20h6s-2 10 0 20z" fill="#8a6b2a"/><path d="M48 30c-14 6-26 26-30 50 8-10 18-22 30-28zM62 30c14 6 24 26 26 50-8-10-16-22-26-28z" fill="#ffd23f" stroke="#d1a000" stroke-width="3"/><path d="M50 30c-6 18-6 40-2 58 8-18 12-38 12-58z" fill="#ffe36b" stroke="#d1a000" stroke-width="3"/><circle cx="30" cy="66" r="2.5" fill="#8a6b2a"/><circle cx="72" cy="58" r="2.5" fill="#8a6b2a"/>',
+ apple:'<path d="M50 14c-2 6-2 10 0 14" stroke="#7a4a1f" stroke-width="5" stroke-linecap="round"/><path d="M52 20c8-8 18-8 22-4-8 6-14 6-22 4z" fill="#3fb36b"/><path d="M28 30c12-4 32-4 44 0-6 10-6 18 0 26-4 12-6 22 0 32-12 6-32 6-44 0 6-10 4-20 0-32 6-8 6-16 0-26z" fill="#fff3c4"/><path d="M28 30c-10 4-12 22-4 26-6 10-8 26 4 32M72 30c10 4 12 22 4 26 6 10 8 26-4 32" stroke="#e5484d" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M44 52l3 6M54 50l-3 6" stroke="#5a3a1a" stroke-width="4" stroke-linecap="round"/>',
+ melon:'<path d="M8 40h84c0 26-18 44-42 44S8 66 8 40z" fill="#23a046"/><path d="M16 40h68c0 20-14 36-34 36S16 60 16 40z" fill="#eaffd9"/><path d="M22 40h56c0 16-12 30-28 30S22 56 22 40z" fill="#ff5c6c"/><g fill="#222"><ellipse cx="38" cy="50" rx="2" ry="3"/><ellipse cx="50" cy="56" rx="2" ry="3"/><ellipse cx="62" cy="50" rx="2" ry="3"/><ellipse cx="44" cy="62" rx="2" ry="3"/><ellipse cx="56" cy="63" rx="2" ry="3"/></g>',
+ rice:'<path d="M14 46h72c-2 22-16 38-36 38S16 68 14 46z" fill="#f2f6fb" stroke="#7cbde8" stroke-width="3"/><path d="M20 50c-2-14 10-24 30-24s32 10 30 24z" fill="#fff" stroke="#e0e4ea" stroke-width="3"/><path d="M26 66h48" stroke="#7cbde8" stroke-width="4"/><g fill="#e0e4ea"><ellipse cx="38" cy="38" rx="3" ry="2"/><ellipse cx="52" cy="34" rx="3" ry="2"/><ellipse cx="62" cy="42" rx="3" ry="2"/></g>'
+};
+const svg=(k,cls='')=>`<svg viewBox="0 0 100 100" class="${cls}" aria-hidden="true">${ART[k]}</svg>`;
+
+/* each item: picture, name, right bin, easy reason */
+const ITEMS=[
+ {a:'pet',n:'페트병',b:'plastic',why:'페트병은 플라스틱으로 만들었어요. 물을 비우고 라벨을 떼서 플라스틱 통에 넣어요.'},
+ {a:'yogurt',n:'요구르트병',b:'plastic',why:'요구르트병은 말랑한 플라스틱이에요. 안을 헹궈서 플라스틱 통에 넣어요.'},
+ {a:'shampoo',n:'샴푸통',b:'plastic',why:'샴푸통은 단단한 플라스틱이에요. 안을 비우고 플라스틱 통에 넣어요.'},
+ {a:'cup',n:'플라스틱 컵',b:'plastic',why:'투명한 음료 컵은 플라스틱이에요. 음료를 버리고 플라스틱 통에 넣어요.'},
+ {a:'soda',n:'음료수 캔',b:'can',why:'음료수 캔은 얇은 쇠(알루미늄)로 만들었어요. 그래서 캔 통에 넣어요.'},
+ {a:'tuna',n:'참치 캔',b:'can',why:'참치 캔은 쇠로 만든 통조림이에요. 기름을 비우고 캔 통에 넣어요.'},
+ {a:'box',n:'종이상자',b:'paper',why:'종이상자는 종이로 만들었어요. 테이프를 떼고 납작하게 접어서 종이 통에 넣어요.'},
+ {a:'news',n:'신문지',b:'paper',why:'신문지는 종이예요. 젖지 않게 모아서 종이 통에 넣어요.'},
+ {a:'note',n:'다 쓴 공책',b:'paper',why:'공책은 종이로 만들었어요. 스프링이 있으면 빼고 종이 통에 넣어요.'},
+ {a:'bag',n:'비닐봉지',b:'vinyl',why:'비닐봉지는 얇고 바스락거리는 비닐이에요. 그래서 비닐 통에 넣어요.'},
+ {a:'snack',n:'과자 봉지',b:'vinyl',why:'과자 봉지는 종이처럼 보여도 비닐이에요. 부스러기를 털고 비닐 통에 넣어요.'},
+ {a:'ramen',n:'라면 봉지',b:'vinyl',why:'라면 봉지는 비닐로 만들었어요. 그래서 비닐 통에 넣어요.'},
+ {a:'banana',n:'바나나 껍질',b:'food',why:'바나나 껍질은 먹을 것에서 나온 쓰레기예요. 그래서 음식물 통에 넣어요.'},
+ {a:'apple',n:'먹다 남은 사과',b:'food',why:'먹다 남은 사과는 음식이에요. 그래서 음식물 통에 넣어요.'},
+ {a:'melon',n:'수박 껍질',b:'food',why:'수박 껍질은 과일에서 나왔어요. 작게 잘라서 음식물 통에 넣어요.'},
+ {a:'rice',n:'남은 밥',b:'food',why:'남은 밥은 음식이에요. 물기를 빼고 음식물 통에 넣어요.'}];
+
+const $=id=>document.getElementById(id);
+const eun=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c%28?'은':'는');};
+const field=$('field');
+$('bins').innerHTML=BINS.map(b=>`<button class="bin" data-b="${b.id}" style="--c:${b.c}" aria-label="${b.name} 통"><div class="lid"></div><div class="body">${binIcon(b.id)}<b>${b.name}</b></div></button>`).join('');
+function binIcon(id){
+ const m={plastic:'<path d="M42 10h16v8H42zM40 18h20l6 14v54c0 3-2 5-5 5H39c-3 0-5-2-5-5V32z"/>',
+  can:'<rect x="28" y="14" width="44" height="74" rx="8"/>',
+  paper:'<path d="M12 36l38-14 38 14v44L50 94 12 80z"/>',
+  vinyl:'<path d="M30 30c0-20 12-22 14-8h12c2-14 14-12 14 8h8l6 60H16l6-60z"/>',
+  food:'<path d="M50 30c-20-14-40 0-36 26 4 24 20 38 36 30 16 8 32-6 36-30 4-26-16-40-36-26z"/><path d="M50 30c0-10 6-16 14-18" stroke="#fff" stroke-width="5" fill="none"/>'};
+ return `<svg viewBox="0 0 100 100" fill="#ffffffd9">${m[id]}</svg>`;
+}
+
+let score,hearts,cur,el,y,x,speed,last,running,paused,bag,correct;
+function deal(){ if(!bag||!bag.length){bag=ITEMS.slice();for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}} return bag.pop(); }
+function drawHud(){ $('score').textContent=score; $('hearts').innerHTML=[0,1,2].map(i=>`<span class="${i<hearts?'':'gone'}">❤️</span>`).join(''); }
+function spawn(){
+ cur=deal();
+ el=document.createElement('div'); el.className='item';
+ el.innerHTML=svg(cur.a)+`<span>${cur.n}</span>`;
+ field.appendChild(el);
+ const W=field.clientWidth; x=Math.max(0,Math.random()*(W-120)); y=-130;
+ place();
+}
+function place(){ el.style.transform=`translate(${x}px,${y}px)`; }
+function fallTime(){ return Math.max(3.6,8-correct*0.25); } /* seconds to cross the field, slowly speeds up */
+function tick(t){
+ if(!running) return;
+ const dt=last?Math.min(0.05,(t-last)/1000):0; last=t;
+ if(!paused&&el){
+  const H=field.clientHeight; y+= (H+130)/fallTime()*dt; place();
+  if(y>H-110) miss(null);
+ }
+ requestAnimationFrame(tick);
+}
+function start(){
+ score=0;hearts=3;correct=0;bag=null;running=true;paused=false;last=0;
+ field.querySelectorAll('.item').forEach(n=>n.remove());
+ drawHud(); $('start').hidden=true;$('end').hidden=true;$('wrong').hidden=true;
+ spawn(); requestAnimationFrame(tick);
+}
+function pick(id,btn){
+ if(!running||paused||!el) return;
+ btn.classList.add('hit'); setTimeout(()=>btn.classList.remove('hit'),120);
+ if(id===cur.b) hit(btn); else miss(id);
+}
+function hit(btn){
+ score+=10; correct++; drawHud(); beep(true);
+ const fr=field.getBoundingClientRect(), r=el.getBoundingClientRect(), br=btn.getBoundingClientRect(), ar=$('app').getBoundingClientRect();
+ const cx=r.left+r.width/2-ar.left, cy=r.top+50-ar.top;
+ sparkle(cx,cy,14); sparkle(br.left+br.width/2-ar.left,br.top+20-ar.top,8);
+ const p=document.createElement('div');p.className='plus';p.textContent='+10';p.style.left=(cx-30)+'px';p.style.top=(cy-40)+'px';$('app').appendChild(p);setTimeout(()=>p.remove(),900);
+ btn.classList.remove('glow');void btn.offsetWidth;btn.classList.add('glow');
+ const gone=el; el=null;
+ gone.style.transition='transform .35s ease-in, opacity .35s';
+ gone.style.transform=`translate(${br.left+br.width/2-fr.left-60}px,${fr.height}px) scale(.3)`; gone.style.opacity='0';
+ setTimeout(()=>{gone.remove(); if(running) spawn();},380);
+}
+function sparkle(cx,cy,n){
+ const cols=['#ffd23f','#ffffff','#ff5c8a','#7fd0ff','#9b5de5'];
+ for(let i=0;i<n;i++){
+  const s=document.createElement('div');s.className='spark';
+  const a=Math.PI*2*i/n+Math.random()*.5, d=50+Math.random()*50;
+  s.style.left=(cx-13)+'px';s.style.top=(cy-13)+'px';
+  s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');
+  s.innerHTML=`<svg viewBox="0 0 24 24"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="${cols[i%cols.length]}"/></svg>`;
+  $('app').appendChild(s); setTimeout(()=>s.remove(),820);
+ }
+}
+function miss(chosen){
+ paused=true; hearts--; drawHud(); beep(false);
+ el.classList.add('shake');
+ const right=binOf(cur.b);
+ $('wTitle').textContent= chosen? '앗, 틀렸어요!' : '앗, 놓쳤어요!';
+ $('wPic').innerHTML=svg(cur.a,'pic');
+ const why=$('wWhy'); why.style.setProperty('--c',right.hex); why.textContent='';
+ const lead=document.createElement('strong');
+ lead.textContent= chosen? `${eun(cur.n)} ${binOf(chosen).name} 통이 아니라 ${right.name} 통이에요.` : `${eun(cur.n)} ${right.name} 통에 넣어야 해요.`;
+ why.append(lead,document.createElement('br'),cur.why);
+ $('wNext').textContent= hearts>0? '알겠어요!' : '점수 보기';
+ setTimeout(()=>{$('wrong').hidden=false;$('wNext').focus();},350);
+}
+$('wNext').onclick=()=>{
+ $('wrong').hidden=true; if(el){el.remove();el=null;}
+ if(hearts<=0){ end(); return; }
+ paused=false; last=0; spawn();
+};
+function end(){
+ running=false;
+ $('eScore').textContent=score;
+ $('eMsg').textContent= correct===0? '괜찮아요! 다시 해 보면 더 잘할 수 있어요.' : `쓰레기 ${correct}개를 알맞은 통에 넣었어요. ${correct>=10?'분리수거 박사예요!':'정말 잘했어요!'}`;
+ $('end').hidden=false; $('again').focus();
+}
+$('bins').addEventListener('click',e=>{const b=e.target.closest('.bin'); if(b) pick(b.dataset.b,b);});
+$('go').onclick=start; $('again').onclick=start;
+
+let ac=null;
+function beep(ok){
+ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); const o=ac.createOscillator(),g=ac.createGain();
+  o.type=ok?'triangle':'sawtooth'; const t=ac.currentTime;
+  o.frequency.setValueAtTime(ok?660:220,t); o.frequency.exponentialRampToValueAtTime(ok?1320:140,t+.18);
+  g.gain.setValueAtTime(.12,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+.26);}catch(e){}
+}
+
+/* posed opening moment behind the start card */
+score=0;hearts=3;drawHud();
+cur=ITEMS[0]; el=document.createElement('div'); el.className='item'; el.innerHTML=svg(cur.a)+`<span>${cur.n}</span>`; field.appendChild(el);
+x=Math.max(0,field.clientWidth/2-60); y=field.clientHeight*0.3; place();
+}
+</script>
